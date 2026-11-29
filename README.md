@@ -1,8 +1,10 @@
 # Godot Grid Movement Addon
 
-Grid-based movement that can use multiple Godot's tilemap layers as grid. Used when you do not wish physics but rather a neat step-by-step movement of bodies inside a grid of squares and with facing direction, and would prefer a solution that works natively with Godot's tilemaps.
+Easy grid-based movement that can use multiple Godot's tilemap layers as grid. Used when you do not wish physics but rather a neat step-by-step movement of bodies inside a grid of squares and with facing direction, and would prefer a solution that works natively with Godot's tilemaps.
 
 While main use is for retro JRPG-like movement, you can probably use it for any other use case, as long as you need a grid-based movement. Whether this will be real time or turn-based movement depends on your implementation, the addon does not worry about that. However, the addon is not optimized to handle thousands of bodies in real time.
+
+![Example](./docs/example.gif)
 
 This addon handles:
 - Movements and (optionally) animations of bodies inside a grid.

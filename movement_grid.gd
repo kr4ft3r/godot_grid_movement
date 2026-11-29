@@ -6,6 +6,7 @@ signal movement_animation_started(body:GridBody, from:Vector2i, to:Vector2i, ani
 signal movement_animation_done(body:GridBody, from:Vector2i, to:Vector2i)
 ## Direction the body is looking at changed
 signal body_facing_changed(body:GridBody, from:Vector2i, to:Vector2i)
+signal body_hit_obstacle(body:GridBody, obstacle_position:Vector2i)
 
 @export var cell_size:int = 32
 # Default time it takes for bodies to travel one cell. Can scaled by body's `movement_animation_modifier`.
@@ -38,7 +39,6 @@ func update(delta:float) -> void:
 				var anim_remaining = anim_length - (body.tween.get_total_elapsed_time() + delta)
 				body.tween.custom_step(delta)
 				var anim_done = anim_remaining <= 0
-				print (str(anim_remaining) + "    " + str(anim_remaining + delta))
 				if anim_done:
 					if anim_remaining < 0:
 						anim_time_surplus = abs(anim_remaining)
@@ -77,6 +77,7 @@ func update(delta:float) -> void:
 			body.position = target_pos
 		else:
 			print("test move failed")
+			body_hit_obstacle.emit(body, body.position + body.movement_dir)
 		if auto_stop_after_move:
 			body.movement_dir = Vector2i.ZERO
 		
