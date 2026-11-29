@@ -60,8 +60,8 @@ func update(delta:float) -> void:
 			body.animating_move = true
 			var target_pos := body.position + body.movement_dir
 			if body.node:
-				
-				movement_animation_started.emit(body, body.position, target_pos, anim_length)
+				var start_pos = body.position
+				movement_animation_started.emit(body, start_pos, target_pos, anim_length)
 				body.tween = create_tween()
 				body.tween.pause()
 				body.tween.tween_property(body.node, "global_position", Vector2(target_pos * cell_size) + Vector2.ONE * cell_size * .5, anim_length)
@@ -69,7 +69,7 @@ func update(delta:float) -> void:
 					func() -> void:
 						#print("tween finished")
 						body.animating_move = false
-						movement_animation_done.emit(body, body.position, target_pos)
+						movement_animation_done.emit(body, start_pos, target_pos)
 				)
 				if anim_time_surplus > 0.0:
 					body.tween.custom_step(anim_time_surplus)
