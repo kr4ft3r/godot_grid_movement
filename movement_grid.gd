@@ -25,8 +25,17 @@ var _bodies:Array[GridBody]
 func add_body(body:GridBody) -> void:
 	_bodies.append(body)
 	
+## Request a body to move in given direction, handled in update function
 func set_dir(body:GridBody, dir:Vector2i) -> void:
 	body.movement_dir = dir
+	
+## Get coordinates of a cell adjecent to the given body that the body is facing
+func get_facing_position(body:GridBody) -> Vector2i:
+	return body.position + body.facing
+	
+## Get tilemap data at position of a tilemap selected by its index in the tilemaps array
+func get_tile_data(position:Vector2i, tilemap_index:int = 0) -> TileData:
+	return tilemaps[tilemap_index].get_cell_tile_data(position)
 
 ## Handle movements of bodies, call this in your game's loop. You may use delta param to scale animation time.
 func update(delta:float) -> void:
