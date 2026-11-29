@@ -6,6 +6,8 @@ While main use is for retro JRPG-like movement, you can probably use it for any 
 
 ![Example](./docs/example.gif)
 
+Animation stutters in the animated image above are due to GIF issue and are not in the runtime.
+
 This addon handles:
 - Movements and (optionally) animations of bodies inside a grid.
 - Walkable and blocked cells.
