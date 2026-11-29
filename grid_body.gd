@@ -6,6 +6,10 @@ var id:String
 var position:Vector2i
 var facing:Vector2i
 var node:Node
+## Bitmask of layers where this body is occupying space
+var collision_layer:int
+## Bitmask of layers with bodies that this body cannot share cell with
+var collision_mask:int
 var movement_animation_modifier:float = 1.0
 var movement_dir:Vector2i
 var animating_move:bool

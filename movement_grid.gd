@@ -1,12 +1,16 @@
 class_name MovementGrid
 
 extends Node
+const COLLISION_LAYERS = 8
 
 signal movement_animation_started(body:GridBody, from:Vector2i, to:Vector2i, anim_length:float)
 signal movement_animation_done(body:GridBody, from:Vector2i, to:Vector2i)
 ## Direction the body is looking at changed
 signal body_facing_changed(body:GridBody, from:Vector2i, to:Vector2i)
+## Attempt to move was stopped by fixed unwalkable grid tile
 signal body_hit_obstacle(body:GridBody, obstacle_position:Vector2i)
+## Attempt to move was stopped by collision with bodies
+signal body_hit_bodies(body:GridBody, bodies:Array[GridBody], obstacle_position:Vector2i)
 
 @export var cell_size:int = 32
 # Default time it takes for bodies to travel one cell. Can scaled by body's `movement_animation_modifier`.
@@ -21,9 +25,34 @@ signal body_hit_obstacle(body:GridBody, obstacle_position:Vector2i)
 @export var tilemaps:Array[TileMapLayer]
 
 var _bodies:Array[GridBody]
+var _layers:Array[Dictionary] = []
+
+func _init() -> void:
+	for i in range(COLLISION_LAYERS):
+		_layers.append({})
 
 func add_body(body:GridBody) -> void:
 	_bodies.append(body)
+	_update_layers(body, Vector2i.ZERO, false)
+	
+func _update_layers(body:GridBody, previous_pos:Vector2i, clear_previous:bool = true) -> void:
+	if clear_previous:
+		for i in range(COLLISION_LAYERS):
+			var current_bitval = 1 << i
+			if (body.collision_layer & current_bitval) != 0:
+				if !_layers[current_bitval].has(previous_pos):
+					return # though this shouldn't happen
+				_layers[current_bitval][previous_pos].erase(body)
+	for i in range(COLLISION_LAYERS):
+		var current_bitval = 1 << i
+		if (body.collision_layer & current_bitval) != 0:
+			if !_layers[current_bitval].has(body.position):
+					_layers[current_bitval][body.position] = [] # addr was empty, create array
+			print("Appending "+body.id+" to layer "+str(current_bitval)+" at "+str(body.position));
+			_layers[current_bitval][body.position].append(body)
+	
+func remove_body(body:GridBody) -> void:
+	_bodies.erase(body)
 	
 ## Request a body to move in given direction, handled in update function
 func set_dir(body:GridBody, dir:Vector2i) -> void:
@@ -66,26 +95,34 @@ func update(delta:float) -> void:
 			body_facing_changed.emit(body, prev_facing, body.facing)
 			print("facing set")
 		if test_move(body, body.movement_dir):
-			body.animating_move = true
-			var target_pos := body.position + body.movement_dir
-			if body.node:
+			# Walkable test passed
+			var body_collisions := test_move_body_collision(body, body.movement_dir)
+			if body_collisions.size() > 0:
+				print("bodies collided")
+				body_hit_bodies.emit(body, body.position + body.movement_dir, body_collisions)
+			else:
+				# Collisions with bodies test passed
+				body.animating_move = true
 				var start_pos = body.position
-				movement_animation_started.emit(body, start_pos, target_pos, anim_length)
-				body.tween = create_tween()
-				body.tween.pause()
-				body.tween.tween_property(body.node, "global_position", Vector2(target_pos * cell_size) + Vector2.ONE * cell_size * .5, anim_length)
-				body.tween.finished.connect(
-					func() -> void:
-						#print("tween finished")
-						body.animating_move = false
-						movement_animation_done.emit(body, start_pos, target_pos)
-				)
-				if anim_time_surplus > 0.0:
-					body.tween.custom_step(anim_time_surplus)
-				
-			body.position = target_pos
+				var target_pos := body.position + body.movement_dir
+				if body.node:
+					movement_animation_started.emit(body, start_pos, target_pos, anim_length)
+					body.tween = create_tween()
+					body.tween.pause()
+					body.tween.tween_property(body.node, "global_position", Vector2(target_pos * cell_size) + Vector2.ONE * cell_size * .5, anim_length)
+					body.tween.finished.connect(
+						func() -> void:
+							#print("tween finished")
+							body.animating_move = false
+							movement_animation_done.emit(body, start_pos, target_pos)
+					)
+					if anim_time_surplus > 0.0:
+						body.tween.custom_step(anim_time_surplus)
+					
+				body.position = target_pos
+				_update_layers(body, start_pos)
 		else:
-			print("test move failed")
+			print("not walkable")
 			body_hit_obstacle.emit(body, body.position + body.movement_dir)
 		if auto_stop_after_move:
 			body.movement_dir = Vector2i.ZERO
@@ -99,3 +136,20 @@ func test_move(body:GridBody, dir:Vector2i) -> bool:
 			return false
 
 	return true
+
+## Returns array of bodies occupying all the given body's collision mask
+func test_move_body_collision(body:GridBody, dir:Vector2i) -> Array[GridBody]:
+	var collisions:Array[GridBody] = []
+	var target:= body.position + dir
+	for i in range(COLLISION_LAYERS):
+		var current_bitval:int = 1 << i
+		
+		if (body.collision_mask & current_bitval) != 0:
+			print("checking mask layer "+str(current_bitval))
+			if _layers[current_bitval].has(target):
+				if _layers[current_bitval][target].size() > 0:
+					print("Collisions found in layer "+str(current_bitval)+": "+str(_layers[current_bitval][target]))
+					collisions.append_array(_layers[current_bitval][target])
+					
+	return collisions
+				

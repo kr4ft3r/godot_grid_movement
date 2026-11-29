@@ -12,12 +12,13 @@ This addon handles:
 - Movements and (optionally) animations of bodies inside a grid.
 - Walkable and blocked cells.
 - Body facing direction (for interaction with the world and other bodies).
+- Information about collisions with bodies (for interaction)
 
 Features:
 - Any amount of overlapping tilemap layers
 - Custom data layer of a tilemap decides walkable cells
 - Signals for implementing your own functionalities and animations
-- Collision layers (TODO)
+- Collision layers (up to 8)
 - Tilemaps with tiles of varying size, by the power of base cell size (TODO).
 
 ## Installation
@@ -47,6 +48,21 @@ There is no specific hierarchy requirement, your nodes can be arranged in any wa
 #### Code
 
 Spawn your characters or whatever and for each instantiate a GridBody object and add them to the grid with `MovementGrid::add_body()`. It is important to remember that GridBody's position is cell coordinates and not position in Godot's space. The position of body's representaion (node) will most likely be `(body.position * grid.cell_size) + (grid.cell_size * 0.5)` (additional half of cell size because body's position is at the center of tile).
+
+If you wish bodies to block each other (if in matching layers) you will have to assign collision layers and collisoin mask to each body. Collision layers are layers where the body is occupying space, while collision masks are layers where the body is blocked by other bodies occupying those layers.
+
+Example:
+```
+	player_body.collision_layer = 1
+	player_body.collision_mask = 2
+	grid.add_body(player_body)
+	npc_body.collision_layer = 2
+	npc_body.collision_mask = 1
+	grid.add_body(npc_body)
+```
+Now the player and NPC will be obstructing each other because one's collision layer value matches the other's collision mask and vice versa.
+
+Note that these values are not indexes but bitmask values meant to represent multiple layer indexes (so a body can occupy or check for collisions in more than one layer) so in order to use them correctly you should look into topic of bitmasks. So, value 1 is layer 1, value 2 is layer 2, but value 3 is layers 1 and 2 together. These are no different from Godot's existing collision layer bitmasks, apart from that only 8 layers are currently supported.
 
 All you have to do then is call the `MovementGrid::update()` wherever you see fit, depending on how your game manages its loop. Of course you will also need some logic for catching player input, managing bodies, moving bodies with `MovementGrid::set_direction()`, and managing all other gameplay and cosmetical elements.
 
