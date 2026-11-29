@@ -8,11 +8,14 @@ signal movement_animation_done(body:GridBody, from:Vector2i, to:Vector2i)
 signal body_facing_changed(body:GridBody, from:Vector2i, to:Vector2i)
 
 @export var cell_size:int = 32
+# Default time it takes for bodies to travel one cell. Can scaled by body's `movement_animation_modifier`.
 @export var movement_animation_duration:float
 ## Custom data layer name for determining if tile is walkable
 @export var walkable_name:String = "walkable"
 ## Whether to set body's direction to zero after each move request's is processed. Disabling is recommended if you wish continuous motion or smooth movement when using event-driven action handling.
 @export var auto_stop_after_move:bool
+## Disable if you will do your own movement animation handling
+@export var handle_movement_animation:bool = true
 ## List of overlapping tilemap layers that make this grid's world
 @export var tilemaps:Array[TileMapLayer]
 
@@ -24,10 +27,30 @@ func add_body(body:GridBody) -> void:
 func set_dir(body:GridBody, dir:Vector2i) -> void:
 	body.movement_dir = dir
 
-func update() -> void:
+## Handle movements of bodies, call this in your game's loop. You may use delta param to scale animation time.
+func update(delta:float) -> void:
 	for body in _bodies:
-		if body.animating_move: continue #TODO this should not decide
+		var anim_length = movement_animation_duration * body.movement_animation_modifier
+		var anim_time_surplus:float = 0
+		# Handle anim and stop update if anim in progress
+		if body.animating_move:
+			if handle_movement_animation && body.tween && body.tween.is_valid():
+				var anim_remaining = anim_length - (body.tween.get_total_elapsed_time() + delta)
+				body.tween.custom_step(delta)
+				var anim_done = anim_remaining <= 0
+				print (str(anim_remaining) + "    " + str(anim_remaining + delta))
+				if anim_done:
+					if anim_remaining < 0:
+						anim_time_surplus = abs(anim_remaining)
+				else:
+					continue #TODO anim state should probably not be stopping updates
+			else:
+				continue #TODO anim state should probably not be stopping updates
+				
+		# Nothing to process if no movement
 		if body.movement_dir.length() == 0: continue
+		
+		# Process movement request
 		if body.facing != body.movement_dir:
 			var prev_facing := body.facing
 			body.facing = body.movement_dir
@@ -37,16 +60,19 @@ func update() -> void:
 			body.animating_move = true
 			var target_pos := body.position + body.movement_dir
 			if body.node:
-				var anim_length = movement_animation_duration * body.movement_animation_modifier
+				
 				movement_animation_started.emit(body, body.position, target_pos, anim_length)
-				var tween := create_tween()
-				tween.tween_property(body.node, "global_position", Vector2(target_pos * cell_size) + Vector2.ONE * cell_size * .5, anim_length)
-				tween.finished.connect(
+				body.tween = create_tween()
+				body.tween.pause()
+				body.tween.tween_property(body.node, "global_position", Vector2(target_pos * cell_size) + Vector2.ONE * cell_size * .5, anim_length)
+				body.tween.finished.connect(
 					func() -> void:
-						print("tween finished")
+						#print("tween finished")
 						body.animating_move = false
 						movement_animation_done.emit(body, body.position, target_pos)
 				)
+				if anim_time_surplus > 0.0:
+					body.tween.custom_step(anim_time_surplus)
 				
 			body.position = target_pos
 		else:
