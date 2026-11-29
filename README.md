@@ -38,11 +38,13 @@ Decide the cell (tile) size and import appropriate tileset. In the tileset assig
 
 Create a node with script GridMovement and also add at least one TileMapLayer to the same scene. Configure GridMovement params with your cell size and other options and add your TileMapLayer(s) to the `tilemaps` array. Only add tilemap layers that deal with walkability of tiles, there is no need to add any cosmetic or other types of layers.
 
-There is no specific hierarchy requirement, your nodes can be arranged in any way. Also any hierarchy requirements that may exist for tilemaps is likely not needed as we will not be using physics and the body's global position will be handled by addons, but use common sense.
+There is no specific hierarchy requirement, your nodes can be arranged in any way. Also, any hierarchy requirements that may exist for tilemaps are likely not needed as we will not be using physics and the body's global position will be handled by addons, but use common sense.
 
 #### Code
 
-Spawn your characters or whatever and for each instantiate a GridBody object and add them to the grid with `MovementGrid::add_body()`. All you have to do then is call the `MovementGrid::update()` whenever you see fit, depending on what your loop is. Of course you will also need some logic for catching player input, managing bodies, moving bodies with `MovementGrid::set_direction()`, and managing all other gameplay and cosmetical elements.
+Spawn your characters or whatever and for each instantiate a GridBody object and add them to the grid with `MovementGrid::add_body()`. It is important to remember that GridBody's position is cell coordinates and not position in Godot's space. The position of body's representaion (node) will most likely be `(body.position * grid.cell_size) + (grid.cell_size * 0.5)` (additional half of cell size because body's position is at the center of tile).
+
+All you have to do then is call the `MovementGrid::update()` wherever you see fit, depending on how your game manages its loop. Of course you will also need some logic for catching player input, managing bodies, moving bodies with `MovementGrid::set_direction()`, and managing all other gameplay and cosmetical elements.
 
 #### TODO examples
 
