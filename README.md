@@ -32,11 +32,11 @@ If you are not a Git user you may download zip from this page.
 
 #### Assets
 
-Decide the cell (tile) size and import appropriate tileset. In the tileset assign a new custom data layer called "walkable" (or use different name when configuring GridMovement object) of type bool and paint this property on walkable tiles.
+Decide the cell (tile) size and import appropriate tileset. In the tileset assign a new custom data layer called "walkable" (or use different name when configuring GridMovement object) of type bool and paint this property on walkable tiles. All other tiles in tileset and missing tiles in tilemap will be unwalkabe.
 
 #### Scene
 
-Create a node with script GridMovement and also add at least one TileMapLayer to the same scene. Configure GridMovement params with your cell size and other options and add your TileMapLayer(s) to the `tilemaps` array. Only add tilemap layers that deal with walkability of tiles, there is no need to add any cosmetic or other types of layers.
+Create a node with script GridMovement and also add at least one TileMapLayer to the same scene. Configure GridMovement params with your cell size and other options and add your TileMapLayer(s) to the `tilemaps` array. Only add tilemap layers that deal with walkability of tiles, there is no need to add any cosmetic or other types of layers. Remember that **empty tiles in tilemap will be unwalkable** so only add layers that take care of walkability.
 
 There is no specific hierarchy requirement, your nodes can be arranged in any way. Also, any hierarchy requirements that may exist for tilemaps are likely not needed as we will not be using physics and the body's global position will be handled by addons, but use common sense.
 
